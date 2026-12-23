@@ -1,0 +1,177 @@
+# Unified Simulation Configuration for CAT-LIWO Realistic Powerline Showcase
+# Single source of truth shared by:
+#   1. Blender 4.5 procedural 3D scene & robot builder
+#   2. Embree/Open3D Livox Mid-360 ray-tracing + IMU + WheelEnc ROS1 bag generator
+#   3. CAT-LIWO & FAST-LIO evaluation and multi-panel video renderer
+
+project:
+  name: "cat_liwo_realistic_span150m"
+  seed: 42
+
+# ---------------------------------------------------------------------------
+# Overhead Transmission Corridor Geometry (matched to field test videos)
+# World frame {G}: +X along span (Tower A -> Tower B), +Y left, +Z up (gravity = -Z)
+# ---------------------------------------------------------------------------
+catenary:
+  span_length: 150.0          # horizontal distance Tower A -> Tower B [m]
+  tower_a: [0.0, 0.0, 24.5]   # main conductor anchor at Tower A insulator tip [m]
+  tower_b: [150.0, 0.0, 26.0] # main conductor anchor at Tower B insulator tip [m]
+  catenary_a: 300.0           # true catenary constant a = H/w [m] (sag ~ 9.38 m)
+  wire_radius: 0.014          # 28 mm diameter ACSR conductor [m]
+  damper_x_positions: [10.5, 139.5]  # Stockbridge vibration dampers along span [m]
+
+# Double-circuit 110kV/220kV drum-type lattice steel towers (centerline offset in -Y)
+towers:
+  centerline_y: -3.6          # tower center is 3.6 m left of main conductor
+  tower_a_x: 0.0
+  tower_b_x: 150.0
+  tower_c_x: 270.0            # visual continuation tower on pine ridge (like video 741c)
+  tower_prev_x: -120.0        # visual continuation tower behind Tower A
+  tower_a_base_z: 1.5         # Tower A stands on suburban hillside
+  tower_b_base_z: 3.5         # Tower B stands on forested mountain ridge
+  tower_c_base_z: 9.0
+  tower_prev_base_z: 0.0
+  # Parallel conductors on double-circuit cross-arms (offsets relative to main wire)
+  # Format: [dy_from_main, dz_from_main, radius, is_ground_wire]
+  parallel_wires:
+    - [0.0,   4.2, 0.014, false]   # upper phase directly above traversed wire (visible in 17e0!)
+    - [0.2,  -4.2, 0.014, false]   # lower phase below traversed wire
+    - [-7.2,  4.2, 0.014, false]   # opposite-circuit upper phase
+    - [-7.2,  0.0, 0.014, false]   # opposite-circuit middle phase
+    - [-7.4, -4.2, 0.014, false]   # opposite-circuit lower phase
+    - [-1.8,  8.8, 0.008, true]    # right overhead ground wire (避雷线)
+    - [-5.4,  8.8, 0.008, true]    # left overhead ground wire (避雷线)
+
+# Terrain profile:
+#   Tower A side (x < 30): suburban road + houses + shrubby hillside (video 17e0)
+#   Mid-span (45 < x < 110): deep open valley (drops to z ~ -40 m -> true LiDAR collapse!)
+#   Tower B side (x > 115): steep conifer/pine forested mountain ridge (video 741c)
+terrain:
+  x_min: -160.0
+  x_max: 320.0
+  y_min: -150.0
+  y_max: 150.0
+  valley_center_x: 76.0
+  valley_depth_z: -42.0       # > 55 m below mid-span wire -> ground/trees fall beyond Mid-360 range
+
+# ---------------------------------------------------------------------------
+# Hybrid Flying-Crawling Robot (matched to company prototype in videos)
+# Frame {I} = IMU/body frame at avionics center (+X forward, +Y left, +Z up)
+# ---------------------------------------------------------------------------
+robot:
+  wheel_base: 0.36            # front-to-rear drive wheel spacing [m]
+  contact_lever_imu: [0.0, 0.0, -0.18]  # wheel-wire contact point in {I} [m]
+  arm_span_diag: 0.96         # quadrotor diagonal motor-to-motor span [m]
+  battery_offset_y: 0.23      # symmetric hanging perforated blue battery packs [m]
+  battery_offset_z: -0.40     # below IMU (low CG pendulum!) [m]
+
+# ---------------------------------------------------------------------------
+# Sensors
+# ---------------------------------------------------------------------------
+lidar:
+  model: "Livox Mid-360"
+  scan_table_csv: "sim_pipeline/config/mid360.csv"  # Official Livox-SDK hardware scan angle table (800k pts)
+  topic: "/livox/lidar"
+  frame_id: "livox_frame"
+  rate_hz: 10.0
+  points_per_scan: 20000      # 200,000 pts/s @ 10 Hz (real Mid-360 spec)
+  fov_vert_min_deg: -7.0      # native Mid-360 vertical FoV
+  fov_vert_max_deg: 52.0
+  min_range: 0.30             # blind zone [m]
+  max_range_structure: 68.0   # Mid-360 datasheet: 70 m @ 80% reflectivity (steel towers, walls) [m]
+  max_range_foliage: 40.0     # Mid-360 datasheet: 40 m @ 10% reflectivity (dark pine foliage, soil) [m]
+  max_range_wire: 22.0        # thin 28 mm metallic conductor realistic return range [m]
+  range_noise_std: 0.016      # base 1-sigma range noise [m] (+ dist coeff -> ~2.05 cm @ 10 m, datasheet <= 2 cm)
+  range_noise_dist_coeff: 0.00045  # range noise slope with distance [m/m]
+  angle_noise_deg: 0.09       # per-axis 1-sigma optical angle jitter (~0.13 deg 2D, datasheet <= 0.15 deg)
+  beam_divergence_deg: 0.28   # optical beam width helps thin-wire edge grazing
+  foliage_pass_through_prob: 0.32  # laser needle-gap pass-through probability into pine canopy
+  foliage_penetration_mean_m: 0.28 # exponential canopy volumetric scatter depth [m]
+  veil_edge_prob: 0.075       # mixed-edge flying-pixel veil probability on thin wires / tower edges
+  stray_noise_prob: 0.00025   # outdoor atmospheric / cross-talk stray point rate (tagged 0x2C)
+  # Mounted inverted on sleek front nose boom (standard aerial Mid-360 mount!)
+  # R_IL = Ry(-12 deg) @ Rx(180 deg) -> forward FoV [-40..+19 deg], rear [-64..-5 deg], side [-52..+7 deg]
+  extrinsic_T: [0.26, 0.0, 0.02]
+  extrinsic_roll_deg: 180.0
+  extrinsic_pitch_deg: -12.0
+  self_occlusion: true
+
+imu:
+  model: "ICM-40609-D (Mid-360 Internal 6-Axis MEMS IMU)"
+  topic: "/livox/imu"
+  frame_id: "imu_link"
+  rate_hz: 200.0
+  rep103: true                # outputs m/s^2 (not g units)
+  gravity: 9.81
+  acc_noise_std: 0.032        # m/s^2 per 200 Hz sample
+  gyr_noise_std: 0.0038       # rad/s per 200 Hz sample
+  acc_bias_init: [0.05, -0.04, 0.06]
+  gyr_bias_init: [0.0022, -0.0018, 0.0026]
+  acc_bias_rw: 0.0035         # m/s^2 / sqrt(s) (realistic MEMS under outdoor vibration)
+  gyr_bias_rw: 0.00045        # rad/s / sqrt(s)
+  acc_scale_err: [0.0020, -0.0018, 0.0015]    # factory residual scale tolerance (~0.2%)
+  gyr_scale_err: [-0.0015, 0.0018, -0.0012]
+  cross_axis_deg: 0.12        # factory MEMS axis cross-coupling misalignment [deg]
+  thermal_acc_drift: [0.012, -0.010, 0.015]   # smooth warm-up drift over run [m/s^2]
+  thermal_gyr_drift: [0.00045, -0.00035, 0.00050]  # [rad/s]
+  thermal_tau_sec: 75.0       # thermal time constant [s]
+  acc_adc_lsb: 0.00479        # 16-bit ADC @ +-16g [m/s^2]
+  gyr_adc_lsb: 0.001065       # 16-bit ADC @ +-2000 deg/s [rad/s]
+  vib_freq_hz: 28.0           # nominal drive-motor / gearmesh vibration frequency [Hz]
+  vib_acc_amp: 0.11           # m/s^2 multi-harmonic + broadband structural vibration
+  vib_gyr_amp: 0.009          # rad/s torsional gyro micro-vibration during crawl
+  damper_shock_acc: 0.85      # m/s^2 damped ringing impulse on damper metallic clamp contact
+  damper_shock_gyr: 0.065     # rad/s pitch shock ringing on damper climb
+  stamp_jitter_ms: 0.12       # Ethernet packet arrival jitter (strictly monotonic) [ms]
+
+wheel:
+  topic: "/encoder/data"
+  rate_hz: 50.0
+  encoder_cpr: 2048           # 2048 counts/rev magnetic quadrature encoder (~0.147 mm/tick)
+  pulley_radius: 0.048        # groove drive wheel radius [m]
+  true_scale_factor: 1.035    # mean +3.5% effective wheel diameter error (tests online scale est!)
+  front_scale_factor: 1.037   # slight asymmetric wear/compression between front & rear tires
+  rear_scale_factor: 1.033
+  eccentricity_amp: 0.0045    # once-per-rev wheel eccentricity ripple (0.45%)
+  strand_ripple_amp: 0.0025   # ACSR helical conductor strand micro-chatter (0.25%)
+  speed_noise_min: 0.012      # m/s contact micro-slip noise
+  speed_noise_rel: 0.010      # relative contact noise
+  stamp_jitter_ms: 0.25       # CAN bus readout jitter [ms]
+  # Slip events evaluated independently at front wheel (x + wb/2) and rear wheel (x - wb/2)!
+  # Format: [x_center_m, half_width_m, front_slip_ratio, rear_slip_ratio]
+  slip_events:
+    - [10.5,  0.42, -0.36, -0.28]  # Tower-A Stockbridge damper: front hits 0.36 m before rear!
+    - [76.0,  1.20, -0.18, -0.15]  # brief mid-span wet/grease micro-slip
+    - [139.5, 0.42, -0.26, -0.34]  # Tower-B Stockbridge damper: front hits 0.36 m before rear!
+
+# ---------------------------------------------------------------------------
+# Crawling Trajectory & Dynamics
+# ---------------------------------------------------------------------------
+trajectory:
+  x_start: 5.2                # perched cleanly past Tower A insulator string
+  x_end: 144.8                # stops just before Tower B insulator string
+  static_init_sec: 5.0        # stationary hold for IMU initialization
+  static_end_sec: 3.0         # final stationary hold near Tower B
+  cruise_speed: 1.65          # m/s in open span
+  damper_speed: 0.70          # slows down smoothly while crossing dampers
+  # Low-CG pendulum roll sway & wire elastic vertical/pitch oscillation
+  roll_amp_deg: 3.2           # peak roll sway in mid-span [deg]
+  roll_freq_hz: 0.55          # pendulum natural frequency [Hz]
+  pitch_osc_amp_deg: 1.0      # wire pitch micro-oscillation [deg]
+  pitch_osc_freq_hz: 0.85
+  wire_bounce_amp_m: 0.028    # elastic vertical deflection [m]
+  wire_bounce_freq_hz: 0.85
+  damper_bump_pitch_deg: 3.0  # pitch jolt over Stockbridge damper
+  damper_bump_z_m: 0.035      # vertical lift over damper clamp
+
+# ---------------------------------------------------------------------------
+# Condensed Presentation Video Pacing (~68 s highlight reel!)
+# Segments in simulation time [t0, t1, playback_speed, label]
+# ---------------------------------------------------------------------------
+video_pacing:
+  fps: 30
+  segments:
+    - [0.0,   6.0,  1.5, "Tower A Init & Departure (1.5x)"]
+    - [6.0,  16.0,  1.0, "Damper Crossing & Tower Departure (1.0x)"]
+    - [16.0, 82.0,  2.2, "Open Valley Mid-Span Degeneracy (2.2x)"]
+    - [82.0, 99.0,  1.0, "Tower B Re-Anchoring & Arrival (1.0x)"]

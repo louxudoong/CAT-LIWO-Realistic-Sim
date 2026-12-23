@@ -1,0 +1,17 @@
+# Heavy generated assets, simulation bags, videos, and large outputs
+sim_assets/
+sim_data/
+outputs/*
+!outputs/eval/
+outputs/eval/*
+!outputs/eval/metrics.json
+!outputs/eval/replay_realistic_sim.rviz
+
+# Build artifacts and caches
+__pycache__/
+*.pyc
+*.pyo
+*.so
+*.o
+*.log
+.DS_Store

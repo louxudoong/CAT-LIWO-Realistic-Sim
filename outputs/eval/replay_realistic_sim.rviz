@@ -1,0 +1,60 @@
+Panels:
+  - Class: rviz/Displays
+    Name: Displays
+  - Class: rviz/Views
+    Name: Views
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Alpha: 0.35
+      Cell Size: 10
+      Class: rviz/Grid
+      Color: 120; 130; 150
+      Enabled: true
+      Name: Grid
+      Plane Cell Count: 40
+    - Alpha: 1
+      Buffer Length: 1
+      Class: rviz/Path
+      Color: 55; 215; 250
+      Enabled: true
+      Line Style: Lines
+      Line Width: 0.15
+      Name: EstimatedPath
+      Topic: /path
+    - Alpha: 1
+      AxisColor: false
+      Channel Name: intensity
+      Class: rviz/PointCloud2
+      Color Transformer: AxisColor
+      Decay Time: 300
+      Enabled: true
+      Name: RegisteredMap
+      Size (Pixels): 2
+      Style: Points
+      Topic: /cloud_registered
+    - Class: rviz/Odometry
+      Enabled: true
+      Keep: 200
+      Name: GroundTruthOdom
+      Shape:
+        Alpha: 0.9
+        Color: 90; 235; 105
+        Shaft Length: 0.8
+        Value: Arrow
+      Topic: /gt/odom
+  Enabled: true
+  Global Options:
+    Background Color: 18; 22; 30
+    Fixed Frame: camera_init
+    Frame Rate: 30
+  Views:
+    Current:
+      Class: rviz/Orbit
+      Distance: 120
+      Focal Point:
+        X: 75
+        Y: 0
+        Z: 15
+      Pitch: 0.45
+      Yaw: -1.35

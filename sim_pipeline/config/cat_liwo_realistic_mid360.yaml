@@ -1,0 +1,106 @@
+# CAT-LIWO Configuration for Video-Matched Realistic Livox Mid-360 Simulation
+common:
+  lid_topic: "/livox/lidar"
+  imu_topic: "/livox/imu"
+  time_sync_en: false
+  time_offset_lidar_to_imu: 0.0
+
+preprocess:
+  lidar_type: 1        # 1 = Livox CustomMsg (Mid-360 non-repetitive scan)
+  scan_line: 4         # Mid-360 4 channels
+  blind: 0.35
+  time_unit: 0
+
+feature_extract_enable: false
+point_filter_num: 1
+max_iteration: 4
+filter_size_surf: 0.5
+filter_size_map: 0.5
+cube_side_length: 1000.0
+imu_gravity_only_init: false
+imu_init_gate: 3.5
+imu_rep103: true
+
+mapping:
+  acc_cov: 0.02
+  gyr_cov: 0.008
+  prior_proportion: 0.999
+  b_acc_cov: 0.0001
+  b_gyr_cov: 0.0001
+  fov_degree: 360
+  det_range: 100.0
+  extrinsic_est_en: false
+  pca_plane_min_eig_ratio: 0.02
+  laser_point_cov: 0.004
+  # Exact R_IL = Ry(-12 deg) * Rx(180 deg) (row-major) & T_IL = [0.26, 0.0, 0.02]
+  extrinsic_T: [0.26, 0.0, 0.02]
+  extrinsic_R: [0.978148,  0.0,       0.207912,
+                0.0,      -1.0,       0.0,
+                0.207912,  0.0,      -0.978148]
+  # Initial pose near Tower A (world-frame zero-alignment evaluation)
+  init_pos: [5.239448, 0.0, 23.461365]
+  init_pos_cov: 0.01
+  init_rot: [0.0, 0.110251, 0.0, 0.993904]
+  init_rot_cov: 0.002
+  init_vel: [0.0, 0.0, 0.0]
+
+degeneracy:
+  mode: 2              # Consistent directional subspace LiDAR shaping
+
+map_protect:
+  enabled: true
+
+encoder:
+  enabled: true
+  topic: "/encoder/data"
+  scale_est_enable: true
+  forward_axis_imu: [1.0, 0.0, 0.0]
+  lateral_axis_imu: [0.0, 1.0, 0.0]
+  lever_arm_imu: [0.0, 0.0, -0.18]
+  scale_init_std: 0.05
+  scale_rw_cov: 1.0e-8
+  sigma_v_min: 0.02
+  sigma_v_rel: 0.015
+  slip_diff_thresh: 0.004
+  nhc_enable: false
+  nhc_z_enable: false
+
+catenary:
+  enabled: true
+  tower_a_x: 0.0
+  tower_a_y: 0.0
+  tower_a_z: 24.5
+  tower_b_x: 150.0
+  tower_b_y: 0.0
+  tower_b_z: 26.0
+  catenary_a: 300.0
+  assumed_plane_yaw_deg: 0.0
+  contact_lever_imu: [0.0, 0.0, -0.18]
+  wheel_base: 0.36
+  use_binormal: true
+  use_attitude: true
+  use_att_pitch: true
+  use_att_yaw: true
+  sigma_n: 0.05
+  sigma_b: 0.05
+  sigma_att_pitch_deg: 2.0
+  sigma_att_yaw_deg: 2.0
+  propagate_param_cov: true
+  a_est_enable: true
+  yaw_est_enable: false
+  a_est_band_along: 10.0
+  a_est_band_y: 0.65
+  a_est_band_z: 1.1
+  a_est_kf_dist: 0.5
+  a_est_min_gamma_yaw: 0.2
+  a_est_multi_start: true
+
+publish:
+  path_en: true
+  scan_publish_en: true
+  dense_publish_en: true
+  scan_bodyframe_pub_en: false
+
+pcd_save:
+  pcd_save_en: false
+  interval: -1
