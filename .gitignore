@@ -1,13 +1,13 @@
-# Heavy generated assets, simulation bags, videos, and large outputs
+# Heavy generated assets, simulation bags, videos, and runtime outputs
 sim_assets/
 sim_data/
 outputs/*
 !outputs/eval/
 outputs/eval/*
-!outputs/eval/metrics.json
 !outputs/eval/replay_realistic_sim.rviz
 
-# Build artifacts and caches
+# Compiled binaries, build artifacts, and caches
+sim_pipeline/sensor_sim/generate_bag_cpp
 __pycache__/
 *.pyc
 *.pyo

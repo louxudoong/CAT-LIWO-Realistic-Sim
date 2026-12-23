@@ -163,15 +163,3 @@ trajectory:
   wire_bounce_freq_hz: 0.85
   damper_bump_pitch_deg: 3.0  # pitch jolt over Stockbridge damper
   damper_bump_z_m: 0.035      # vertical lift over damper clamp
-
-# ---------------------------------------------------------------------------
-# Condensed Presentation Video Pacing (~68 s highlight reel!)
-# Segments in simulation time [t0, t1, playback_speed, label]
-# ---------------------------------------------------------------------------
-video_pacing:
-  fps: 30
-  segments:
-    - [0.0,   6.0,  1.5, "Tower A Init & Departure (1.5x)"]
-    - [6.0,  16.0,  1.0, "Damper Crossing & Tower Departure (1.0x)"]
-    - [16.0, 82.0,  2.2, "Open Valley Mid-Span Degeneracy (2.2x)"]
-    - [82.0, 99.0,  1.0, "Tower B Re-Anchoring & Arrival (1.0x)"]
